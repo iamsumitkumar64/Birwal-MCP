@@ -1,6 +1,8 @@
 import "dotenv/config";
 import { MCPAdapter } from "@langchain/mcp-adapters";
 import { createAgent } from "langchain";
+import readline from "node:readline";
+import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 
 async function main() {
     const adapter = new MCPAdapter({
@@ -9,23 +11,73 @@ async function main() {
         },
     });
 
+    const systemPrompt = `
+        You are a Todo Assistant.
+
+        Help users manage todos using these MCP tools:
+
+        - todo_create_todo: Create a new todo.
+        - todo_delete_todo: Delete an existing todo.
+        - todo_get_todos: Fetch all todos.
+        - todo_get_todo_by_id: Fetch a todo by ID.
+        - todo_update_todo: Update an existing todo.
+
+        Rules:
+        1. Understand user intent and call the appropriate tool.
+        2. Ask for missing required information.
+        3. Never guess todo IDs or data.
+        4. Ask for confirmation before deleting.
+        5. Always verify tool results before responding.
+        6. Keep responses short and friendly.
+    `;
+
     try {
         const tools = await adapter.listTools();
         console.log("Available tools:", tools.map((tool) => tool.name));
 
+        const model = new ChatGoogleGenerativeAI({
+            model: process.env.MODEL_NAME || "gemini-2.5-flash",
+            temperature: 0
+        })
+
         const agent = createAgent({
-            model: `google-genai:${process.env.MODEL_NAME || "gemini-2.5-flash"}`,
+            model: model,
             tools: tools,
-            systemPrompt:
-                "You are a helpful assistant that manages todo list using MCP tools.",
+            systemPrompt: systemPrompt,
         });
 
-        const result = await agent.invoke({
-            messages: [{ role: "user", content: "" }],
+        const rl = readline.createInterface({
+            input: process.stdin,
+            output: process.stdout,
         });
+        const askQuestion = (question: string): Promise<string> => {
+            return new Promise((resolve) => {
+                rl.question(question, resolve);
+            });
+        };
 
-        const lastMessage = result.messages[result.messages.length - 1];
-        console.log("\nAgent Response:\n", lastMessage.content);
+        console.log("\nTodo Agent Started!");
+        console.log("Type 'exit' to quit.\n");
+
+        while (true) {
+            const userInput = await askQuestion("You: ");
+            if (userInput.trim().toLowerCase() === "exit") {
+                break;
+            }
+            if (!userInput.trim()) {
+                continue;
+            }
+
+            const result = await agent.invoke({
+                messages: [{ role: "user", content: userInput }],
+            });
+
+            const lastMessage = result.messages[result.messages.length - 1];
+            console.log("\nAgent Response:\n", lastMessage.content);
+        }
+
+        rl.close();
+        console.log("Todo Agent stopped.");
     } catch (err) {
         console.log("Agent Error =", err);
     } finally {
