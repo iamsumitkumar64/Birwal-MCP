@@ -1,0 +1,6 @@
+name: "own-mcp-backend"
+
+services:
+  backend:
+    build:
+      target: production
