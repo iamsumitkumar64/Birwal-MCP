@@ -1,0 +1,25 @@
+{
+  "name": "todo-agent",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "tsx ai.agent.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@langchain/google-genai": "^2.3.7",
+    "@langchain/mcp-adapters": "^2.0.3",
+    "@langchain/openai": "^1.8.5",
+    "dotenv": "^18.0.10",
+    "langchain": "^1.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
