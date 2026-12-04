@@ -50,9 +50,11 @@ Birwal-MCP/
 │           │   ├── tools/              # @Tool() providers
 │           │   ├── resources/          # @Resource() & @ResourceTemplate() providers
 │           │   └── prompts/            # @Prompt() providers
-│           └── repository/             # In-memory TodoRepository
+│           ├── repository/             # In-memory TodoRepository
+│           └── security/               # Prompt injection & ID sanitization
 └── todo-agent/                         # LangChain + Gemini MCP client CLI
-    └── ai.agent.ts
+    ├── ai.agent.ts
+    └── security.ts                     # Input guard, output validation & tool protection
 ```
 
 ### Exposed MCP Capabilities (`http://localhost:8090/mcp/todo`)
@@ -193,3 +195,17 @@ npm run test:e2e  # Run end-to-end tests
 npm run lint      # Run oxlint type-aware checks
 npm run build     # Compile NestJS build
 ```
+
+---
+
+## 6. Security & Working Demo
+
+The project includes a lightweight security layer across both `todo-agent` (`todo-agent/security.ts`) and `backend` (`backend/src/infrastructure/security/security-sanitizer.ts`):
+
+- **Prompt Injection Protection:** `guardInput` checks user requests for injection/override patterns and wraps input in `<user_request>` tags; the backend sanitizes todo fields and wraps prompt template data in `<untrusted_todo_data>` tags.
+- **Valid LLM Output:** `validateOutput` validates non-empty, length-bounded responses with Zod and blocks leaked API keys, returning a safe fallback message when validation fails.
+- **Protected Tools:** `protectTools` allowlists only the 5 todo tools and requires explicit `yes` confirmation before executing `delete_todo`. Backend MCP tools and DTOs enforce strict Zod/class-validator schemas, length limits, and `TodoRepository` capacity bounds.
+
+![Prompt Injection Protection Demo](./injection-proof.png)
+
+*Example CLI session showing off-topic/injection attempts safely returning the fallback response while normal todo creation and listing work as expected.*
